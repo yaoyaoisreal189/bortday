@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Borday</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts matching the exact typography of the template -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600;6..96,700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Great+Vibes&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- html2canvas for high-resolution image download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --paper-bg: #ebe8e2;
+      --polaroid-bg: #ebe8e1;
+      --well-blank: #dcd9d2;
+      --ink-dark: #141414;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: #121212;
+      background-image: radial-gradient(circle at 50% 25%, #1e1e1e 0%, #0e0e0e 100%);
+      font-family: 'Inter', sans-serif;
+      color: #f3f3f3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 64px 16px 24px 16px;
+      overflow-x: hidden;
+    }
+
+    /* =========================================================
+       TOP-RIGHT PERSISTENT MEDIA CONTROLS (SOUND + VIDEO)
+       ========================================================= */
+    .top-right-media-bar {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 9500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .media-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(24, 24, 24, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f5f5f4;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      transition: all 0.2s ease;
+    }
+
+    .media-pill-btn:hover {
+      background: rgba(42, 42, 42, 0.95);
+      border-color: rgba(253, 230, 138, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .media-pill-btn.active-sound {
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+    }
+
+    /* =========================================================
+       INTRO SCREEN: BIRTHDAY CAKE & 3-SECOND COUNTDOWN
+       ========================================================= */
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: radial-gradient(circle at 50% 45%, #241e1a 0%, #0d0c0b 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.85s ease, visibility 0.85s ease;
+    }
+
+    #intro-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(36px, 8vw, 54px);
+      color: #fef3c7;
+      margin-bottom: 6px;
+      text-shadow: 0 4px 18px rgba(251, 191, 36, 0.35);
+      text-align: center;
+    }
+
+    .intro-sub {
+      font-family: 'Courier Prime', monospace;
+      font-size: 13px;
+      color: #d6d3d1;
+      letter-spacing: 0.06em;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .cake-stage {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      margin-bottom: 18px;
+    }
+
+    .candle-glow {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.38) 0%, rgba(251, 146, 60, 0.12) 45%, transparent 72%);
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+      animation: pulseGlow 1.6s infinite alternate ease-in-out;
+    }
+
+    .candle-glow.blown-out {
+      opacity: 0 !important;
+      animation: none;
+    }
+
+    @keyframes pulseGlow {
+      from { transform: translateX(-50%) scale(0.94); opacity: 0.85; }
+      to   { transform: translateX(-50%) scale(1.08); opacity: 1; }
+    }
+
+    .candle-unit {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 5;
+      margin-bottom: -4px;
+    }
+
+    .flame {
+      width: 18px;
+      height: 28px;
+      background: radial-gradient(ellipse at 50% 75%, #ffffff 0%, #fde047 45%, #f97316 85%, transparent 100%);
+      border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+      box-shadow: 0 0 16px #fbbf24, 0 0 32px #f59e0b;
+      transform-origin: bottom center;
+      animation: flicker 0.18s infinite alternate ease-in-out;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .flame.blown-out {
+      opacity: 0;
+      transform: scale(0.1) translateY(8px);
+      animation: none;
+    }
+
+    @keyframes flicker {
+      0%   { transform: rotate(-3deg) scale(0.97, 1.03); }
+      100% { transform: rotate(3deg) scale(1.03, 0.96); }
+    }
+
+    .smoke-puff {
+      position: absolute;
+      top: -18px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(229, 229, 229, 0.65);
+      filter: blur(3px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .smoke-puff.rise {
+      animation: smokeRise 1.6s ease-out forwards;
+    }
+
+    @keyframes smokeRise {
+      0%   { opacity: 0.85; transform: translateY(0) scale(0.8); }
+      50%  { opacity: 0.5; transform: translateY(-28px) translateX(8px) scale(1.8); }
+      100% { opacity: 0; transform: translateY(-58px) translateX(-6px) scale(2.8); }
+    }
+
+    .wick {
+      width: 3px;
+      height: 8px;
+      background: #292524;
+      border-radius: 2px;
+    }
+
+    .candle-stick {
+      width: 14px;
+      height: 44px;
+      border-radius: 4px 4px 0 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        #fffbeb,
+        #fffbeb 6px,
+        #f59e0b 6px,
+        #f59e0b 12px
+      );
+      box-shadow: inset -3px 0 5px rgba(0, 0, 0, 0.18);
+    }
+
+    .cake-top-tier {
+      width: 144px;
+      height: 48px;
+      background: linear-gradient(180deg, #f5ebe0 0%, #e3d5ca 100%);
+      border-radius: 12px 12px 4px 4px;
+      position: relative;
+      z-index: 4;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      overflow: hidden;
+    }
+
+    .cake-top-tier::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 16px;
+      background: #3f2e26;
+      border-radius: 12px 12px 10px 10px;
+    }
+
+    .cake-bottom-tier {
+      width: 196px;
+      height: 62px;
+      background: linear-gradient(180deg, #ede0d4 0%, #d5bdaf 100%);
+      border-radius: 10px 10px 6px 6px;
+      position: relative;
+      z-index: 3;
+      margin-top: -2px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+
+    .cake-bottom-tier::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 18px;
+      background: #3f2e26;
+    }
+
+    .cake-plate {
+      width: 232px;
+      height: 14px;
+      background: linear-gradient(180deg, #e7e5e4 0%, #a8a29e 100%);
+      border-radius: 999px;
+      margin-top: -2px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65);
+      z-index: 2;
+    }
+
+    .countdown-badge {
+      font-family: 'Bodoni Moda', serif;
+      font-size: 46px;
+      font-weight: 700;
+      color: #fde68a;
+      line-height: 1;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-shadow: 0 4px 16px rgba(245, 158, 11, 0.45);
+    }
+
+    .skip-intro-btn {
+      margin-top: 14px;
+      font-size: 11px;
+      color: #a8a29e;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .skip-intro-btn:hover {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* =========================================================
+       MAIN STORY COLLAGE STYLES
+       ========================================================= */
+    .story-wrapper {
+      width: 100%;
+      max-width: 430px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    #collage-canvas {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      background-color: #161616;
+      overflow: hidden;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      user-select: none;
+    }
+
+    .paper-texture {
+      background-image:
+        radial-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 0),
+        radial-gradient(rgba(255, 255, 255, 0.25) 1px, transparent 0);
+      background-size: 14px 14px;
+      background-position: 0 0, 7px 7px;
+    }
+
+    .polaroid {
+      position: absolute;
+      background-color: var(--polaroid-bg);
+      padding: 2.3% 2.3% 7.6% 2.3%;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.58), 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+      cursor: pointer;
+    }
+
+    .polaroid:hover {
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75), 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+    }
+
+    .polaroid.drag-over {
+      box-shadow: 0 0 0 3px #f59e0b, 0 12px 30px rgba(0, 0, 0, 0.8);
+    }
+
+    .photo-well {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background-color: var(--well-blank);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.14);
+    }
+
+    .empty-guide {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #6b6862;
+      padding: 8px;
+      gap: 4px;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .hide-guides .empty-guide {
+      opacity: 0 !important;
+    }
+
+    .photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 50%;
+      display: block;
+      pointer-events: none;
+      transition: filter 0.2s ease;
+    }
+
+    .filter-bw .photo-img {
+      filter: grayscale(100%) contrast(1.08) brightness(1.01);
+    }
+
+    .filter-color .photo-img {
+      filter: contrast(1.05) saturate(0.92) sepia(0.08);
+    }
+
+    .frame-controls {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(18, 18, 18, 0.86);
+      backdrop-filter: blur(4px);
+      padding: 3px 6px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 15;
+    }
+
+    .polaroid.has-photo:hover .frame-controls,
+    .polaroid.has-photo.active-touch .frame-controls {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .mini-btn {
+      background: transparent;
+      border: none;
+      color: #f3f3f3;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 5px;
+      border-radius: 999px;
+      cursor: pointer;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .mini-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Exact Positions & Tilts for the 8 Polaroids */
+    .p-top-left   { width: 39%; height: 36.5%; top: -1.8%; left: -5.2%; transform: rotate(-7.5deg); z-index: 4; }
+    .p-top-center { width: 44.5%; height: 37%; top: -1.5%; left: 26.8%; transform: rotate(5.2deg); z-index: 6; }
+    .p-top-right  { width: 40%; height: 36.5%; top: -2.2%; right: -6.5%; transform: rotate(-4.5deg); z-index: 5; }
+    .p-mid-left   { width: 39%; height: 37.5%; top: 32.5%; left: -10.5%; transform: rotate(-5.5deg); z-index: 7; }
+    .p-mid-right  { width: 39.5%; height: 37.5%; top: 32.2%; right: -10.5%; transform: rotate(5.5deg); z-index: 7; }
+    .p-bot-left   { width: 38.5%; height: 35.5%; bottom: -2.8%; left: -7.5%; transform: rotate(6.5deg); z-index: 8; }
+    .p-bot-center { width: 44.5%; height: 35.5%; bottom: -2.5%; left: 28.2%; transform: rotate(-4.2deg); z-index: 9; }
+    .p-bot-right  { width: 40.5%; height: 35.5%; bottom: -3.2%; right: -8.5%; transform: rotate(5.8deg); z-index: 10; }
+
+    /* 5-Pointed Charcoal Star Cutouts */
+    .star-cutout {
+      position: absolute;
+      width: 9.8%;
+      aspect-ratio: 1 / 1;
+      z-index: 26;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.42));
+    }
+
+    .star-cutout svg { width: 100%; height: 100%; display: block; }
+    .star-1 { top: -1.4%; left: 59.8%; transform: rotate(12deg); }
+    .star-2 { top: 32.8%; left: 8.6%; transform: rotate(-8deg); }
+    .star-3 { top: 31.1%; right: 8.2%; transform: rotate(10deg); }
+    .star-4 { top: 66.8%; left: -3.6%; transform: rotate(-14deg); }
+    .star-5 { top: 67.3%; right: 10.6%; transform: rotate(14deg); }
+    .star-6 { bottom: -2.6%; left: 20.5%; transform: rotate(-10deg); }
+
+    /* Center Note Card */
+    .center-note {
+      position: absolute;
+      top: 34.4%;
+      left: 24.4%;
+      width: 50.6%;
+      height: 35.6%;
+      background-color: var(--paper-bg);
+      z-index: 20;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.46), 0 1px 4px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8.8% 7.5% 5.5% 7.5%;
+      color: var(--ink-dark);
+    }
+
+    .masking-tape {
+      position: absolute;
+      top: -7.5%;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: 57%;
+      height: 16.5%;
+      background: linear-gradient(
+        90deg,
+        rgba(232, 223, 198, 0.86) 0%,
+        rgba(241, 234, 214, 0.92) 22%,
+        rgba(226, 216, 189, 0.85) 48%,
+        rgba(239, 231, 209, 0.90) 76%,
+        rgba(228, 219, 194, 0.86) 100%
+      );
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16);
+      z-index: 25;
+      pointer-events: none;
+      clip-path: polygon(
+        2% 0%, 98% 1%,
+        100% 14%, 97% 28%, 100% 43%, 98% 58%, 100% 74%, 97% 88%, 99% 100%,
+        1% 99%,
+        3% 85%, 0% 70%, 2% 54%, 0% 38%, 3% 21%, 0% 8%
+      );
+    }
+
+    .masking-tape::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 14px,
+        rgba(170, 156, 124, 0.14) 15px,
+        transparent 16px
+      );
+    }
+
+    .title-block {
+      text-align: center;
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+
+    .happy-birthday-line {
+      font-family: 'Bodoni Moda', Georgia, serif;
+      font-weight: 600;
+      font-size: clamp(15px, 4.5vw, 19.5px);
+      line-height: 1;
+      letter-spacing: -0.04em;
+      transform: scaleY(1.38);
+      transform-origin: center bottom;
+      color: #111111;
+      text-transform: uppercase;
+      white-space: nowrap;
+      outline: none;
+    }
+
+    .name-script-line {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(32px, 9.6vw, 42px);
+      line-height: 0.92;
+      color: #111111;
+      margin-top: 2%;
+      transform: rotate(-3deg);
+      outline: none;
+    }
+
+    .date-line {
+      font-family: 'Courier Prime', 'Courier New', monospace;
+      font-size: clamp(7.8px, 2.25vw, 9.6px);
+      line-height: 1.2;
+      color: #1c1c1c;
+      text-align: right;
+      margin-top: 4%;
+      outline: none;
+    }
+
+    [contenteditable="true"]:hover {
+      background-color: rgba(0, 0, 0, 0.04);
+      border-radius: 3px;
+    }
+
+    [contenteditable="true"]:focus {
+      background-color: rgba(255, 255, 255, 0.65);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+      border-radius: 3px;
+    }
+
+    /* =========================================================
+       MODALS: ENLARGED PHOTO LIGHTBOX, VIDEO PLAYER
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9800;
+      background: rgba(8, 8, 8, 0.86);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      animation: fadeInModal 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @keyframes fadeInModal {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    .modal-exit-btn {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 9900;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: rgba(30, 30, 30, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      transition: all 0.18s ease;
+    }
+
+    .modal-exit-btn:hover {
+      background: #ffffff;
+      color: #111111;
+    }
+
+    /* Enlarged Polaroid Card inside Lightbox */
+    .enlarged-polaroid {
+      background-color: var(--polaroid-bg);
+      padding: 16px 16px 48px 16px;
+      max-width: min(90vw, 440px);
+      max-height: 82vh;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: scale(0.96);
+      animation: popPolaroid 0.25s ease forwards;
+    }
+
+    @keyframes popPolaroid {
+      to { transform: scale(1); }
+    }
+
+    .enlarged-polaroid img {
+      max-width: 100%;
+      max-height: 64vh;
+      object-fit: contain;
+      display: block;
+    }
+
+    .enlarged-polaroid.filter-bw img {
+      filter: grayscale(100%) contrast(1.08) brightness(1.01);
+    }
+
+    .enlarged-polaroid.filter-color img {
+      filter: contrast(1.05) saturate(0.92) sepia(0.08);
+    }
+
+    /* Video Player Frame */
+    .video-container {
+      width: 100%;
+      max-width: 720px;
+      background: #141414;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85);
+    }
+
+    .video-container video {
+      width: 100%;
+      max-height: 75vh;
+      display: block;
+      background: #000;
+    }
+
+    /* =========================================================
+       BOTTOM-LEFT NON-BLOCKING DEMO WALKTHROUGH
+       ========================================================= */
+    .demo-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9800;
+      display: none;
+      align-items: flex-end;
+      justify-content: flex-start;
+      padding: 20px;
+      pointer-events: none;
+    }
+
+    .demo-overlay.open {
+      display: flex;
+    }
+
+    .demo-card {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 340px;
+      background: rgba(24, 22, 21, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(253, 230, 138, 0.35);
+      border-radius: 18px;
+      padding: 20px;
+      color: #f5f5f4;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85);
+      animation: slideUpDemo 0.25s ease;
+    }
+
+    @keyframes slideUpDemo {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Highlight ring during demo steps (preserves existing positioning) */
+    .demo-highlight {
+      z-index: 9850 !important;
+      box-shadow: 0 0 0 4px #fbbf24, 0 0 28px rgba(251, 191, 36, 0.7) !important;
+    }
+
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #222222;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 9999;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       AUDIO & VIDEO ELEMENTS
+       ========================================================= -->
+  <audio id="bg-music" loop preload="auto">
+    <source src="./audio.mp3" type="audio/mpeg" />
+  </audio>
+
+  <!-- =========================================================
+       TOP-RIGHT PERSISTENT BUTTONS: VIDEO + SOUND
+       ========================================================= -->
+  <div id="top-media-controls" class="top-right-media-bar">
+    <button id="video-btn" type="button" class="media-pill-btn" title="Watch Birthday Video">
+      <svg class="w-4 h-4 text-amber-200" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M8 5v14l11-7z" />
+      </svg>
+      <span>Video</span>
+    </button>
+
+    <button id="sound-btn" type="button" class="media-pill-btn" title="Toggle Background Music">
+      <svg id="sound-icon-on" class="w-4 h-4 text-amber-300 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+      </svg>
+      <svg id="sound-icon-off" class="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+      </svg>
+      <span id="sound-label">Sound Off</span>
+    </button>
+  </div>
+
+  <!-- =========================================================
+       INTRO SCREEN: BIRTHDAY CAKE & 3-SECOND COUNTDOWN
+       ========================================================= -->
+  <div id="intro-screen" aria-label="Birthday Cake Countdown Intro">
+    <h1 class="intro-title">Make a Wish...</h1>
+    <p class="intro-sub" id="intro-status">Blowing out the candle in</p>
+
+    <div class="cake-stage">
+      <div id="candle-glow" class="candle-glow"></div>
+
+      <div class="candle-unit">
+        <div id="smoke-puff" class="smoke-puff"></div>
+        <div id="candle-flame" class="flame"></div>
+        <div class="wick"></div>
+        <div class="candle-stick"></div>
+      </div>
+
+      <div class="cake-top-tier"></div>
+      <div class="cake-bottom-tier"></div>
+      <div class="cake-plate"></div>
+    </div>
+
+    <div id="countdown-number" class="countdown-badge">3</div>
+
+    <button id="skip-intro-btn" type="button" class="skip-intro-btn">
+      Skip Intro &rarr;
+    </button>
+  </div>
+
+  <!-- =========================================================
+       MAIN PAGE: RETRO NOSTALGIC BIRTHDAY COLLAGE
+       ========================================================= -->
+  <div class="story-wrapper">
+    <!-- Top Floating Studio Controls -->
+    <div id="studio-toolbar" class="w-full flex flex-wrap items-center justify-between gap-2 px-1">
+      <button id="replay-demo-btn" type="button"
+        class="px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-amber-200 border border-neutral-700 transition cursor-pointer">
+        How It Works
+      </button>
+
+      <button id="download-btn" type="button"
+        class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-100 hover:bg-white text-neutral-950 shadow-md transition flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+        </svg>
+        Download PNG
+      </button>
+    </div>
+
+    <!-- 9:16 Collage Story Canvas -->
+    <main id="collage-canvas" aria-label="Retro Happy Birthday Photo Collage">
+
+      <!-- 1. Top-Left Polaroid (B&W) -->
+      <div class="polaroid paper-texture p-top-left filter-bw" data-slot="0" data-filter="bw">
+        <div class="photo-well">
+          <div class="empty-guide">
+            <svg class="w-5 h-5 opacity-60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="text-[9px] font-medium tracking-wide uppercase">Photo 1 (B&W)</span>
+          </div>
+          <img class="photo-img hidden" alt="Top Left Collage Photo" />
+        </div>
+        <div class="frame-controls">
+          <button type="button" class="mini-btn btn-filter" title="Toggle B&W / Color">B&amp;W</button>
+          <button type="button" class="mini-btn btn-reframe" title="Shift crop position">Adjust</button>
+          <button type="button" class="mini-btn btn-replace" title="Change photo">Replace</button>
+        </div>
+      </div>
+
+      <!-- 2. Top-Center Polaroid (Color) -->
+      <div class="polaroid paper-texture p-top-center filter-color" data-slot="1" data-filter="color">
+        <div class="photo-well">
+          <div class="empty-guide">
+            <svg class="w-5 h-5 opacity-60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="text-[9px] font-medium tracking-wide uppercase">Photo 2</span>
+          </div>
+          <img class="photo-img hidden" alt="Top Center Collage Photo" />
+        </div>
+        <div class="frame-controls">
+          <button type="button" class="mini-btn btn-filter" title="Toggle B&W / Color">Color</button>
+          <button type="button" class="mini-btn btn-reframe" title="Shift crop position">Adjust</button>
+          <button type="button" class="mini-btn btn-replace" title="Change photo">Replace</button>
+        </div>
+      </div>
+
+      <!-- 3. Top-Right Polaroid (B&W) -->
+      <div class="polaroid paper-texture p-top-right filter-bw" data-slot="2" data-filter="bw">
+        <div class="photo-well">
+          <div class="empty-guide">
+            <svg class="w-5 h-5 opacity-60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="text-[9px] font-medium tracking-wide uppercase">Photo 3 (B&W)</span>
+          </div>
+          <img class="photo-img hidden" alt="Top Right Collage Photo" />
+        </div>
+        <div class="frame-controls">
+          <button type="button" class="mini-btn btn-filter" title="Toggle B&W / Color">B&amp;W</button>
+          <button type="button" class="mini-btn btn-reframe" title="Shift crop position">Adjust</button>
+          <button type="button" class="mini-btn btn-replace" title="Change photo">Replace</button>
+        </div>
+      </div>
+
+      <!-- 4. Middle-Left Polaroid (Color) -->
+      <div class="polaroid paper-texture p-mid-left filter-color" data-slot="3" data-filter="color">
+        <div class="photo-well">
+          <div class="empty-guide">
+            <svg class="w-5 h-5 opacity-60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="text-[9px] font-medium tracking-wide uppercase">Photo 4</span>
+          </div>
+          <img class="photo-img hidden" alt="Middle Left Collage Photo" />
+        </div>
+        <div class="frame-controls">
+          <button type="button" class="mini-btn btn-filter" title="Toggle B&W / Color">Color</button>
+          <button type="button" class="mini-btn btn-reframe" title="Shift crop position">Adjust</button>
+          <button type="button" class="mini-btn btn-replace" title="Change photo">Replace</button>
+        </div>
+      </div>
+
+      <!-- 5. Middle-Right Polaroid (Color) -->
+      <div class="polaroid paper-texture p-mid-right filter-color" data-slot="4" data-filter="color">
+        <div class="photo-well">
+          <div class="empty-guide">
+            <svg class="w-5 h-5 opacity-60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="text-[9px] font-medium tracking-wide uppercase">Photo 5</span>
+          </div>
+          <img class="photo-img hidden" alt="Middle Right Collage Photo" />
+        </div>
+        <div class="frame-controls">
+          <button type="button" class="mini-btn btn-filter" title="Toggle B&W / Color">Color</button>
+          <button type="button" class="mini-btn btn-reframe" title="Shift crop position">Adjust</button>
+          <button type="button" class="mini-btn btn-replace" title="Change photo">Replace</button>
+        </div>
+      </div>
+
+      <!-- 6. Bottom-Left Polaroid (B&W) -->
+      <div class="polaroid paper-texture p-bot-left filter-bw" data-slot="5" data-filter="bw">
+        <div class="photo-well">
+          <div class="empty-guide">
+            <svg class="w-5 h-5 opacity-60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="text-[9px] font-medium tracking-wide uppercase">Photo 6 (B&W)</span>
+          </div>
+          <img class="photo-img hidden" alt="Bottom Left Collage Photo" />
+        </div>
+        <div class="frame-controls">
+          <button type="button" class="mini-btn btn-filter" title="Toggle B&W / Color">B&amp;W</button>
+          <button type="button" class="mini-btn btn-reframe" title="Shift crop position">Adjust</button>
+          <button type="button" class="mini-btn btn-replace" title="Change photo">Replace</button>
+        </div>
+      </div>
+
+      <!-- 7. Bottom-Center Polaroid (Color) -->
+      <div class="polaroid paper-texture p-bot-center filter-color" data-slot="6" data-filter="color">
+        <div class="photo-well">
+          <div class="empty-guide">
+            <svg class="w-5 h-5 opacity-60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="text-[9px] font-medium tracking-wide uppercase">Photo 7</span>
+          </div>
+          <img class="photo-img hidden" alt="Bottom Center Collage Photo" />
+        </div>
+        <div class="frame-controls">
+          <button type="button" class="mini-btn btn-filter" title="Toggle B&W / Color">Color</button>
+          <button type="button" class="mini-btn btn-reframe" title="Shift crop position">Adjust</button>
+          <button type="button" class="mini-btn btn-replace" title="Change photo">Replace</button>
+        </div>
+      </div>
+
+      <!-- 8. Bottom-Right Polaroid (B&W) -->
+      <div class="polaroid paper-texture p-bot-right filter-bw" data-slot="7" data-filter="bw">
+        <div class="photo-well">
+          <div class="empty-guide">
+            <svg class="w-5 h-5 opacity-60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="text-[9px] font-medium tracking-wide uppercase">Photo 8 (B&W)</span>
+          </div>
+          <img class="photo-img hidden" alt="Bottom Right Collage Photo" />
+        </div>
+        <div class="frame-controls">
+          <button type="button" class="mini-btn btn-filter" title="Toggle B&W / Color">B&amp;W</button>
+          <button type="button" class="mini-btn btn-reframe" title="Shift crop position">Adjust</button>
+          <button type="button" class="mini-btn btn-replace" title="Change photo">Replace</button>
+        </div>
+      </div>
+
+      <!-- Center Note Card with Masking Tape -->
+      <section id="center-note-card" class="center-note paper-texture" aria-label="Birthday Message Card">
+        <div class="masking-tape" aria-hidden="true"></div>
+
+        <div class="title-block">
+          <div class="happy-birthday-line" contenteditable="true" spellcheck="false">Happy birthday</div>
+          <div class="name-script-line" contenteditable="true" spellcheck="false">ZOE!!!</div>
+        </div>
+
+        <div class="date-line" contenteditable="true" spellcheck="false">December 10, 2026</div>
+      </section>
+
+      <!-- 5-Pointed Charcoal Star Cutouts -->
+      <div class="star-cutout star-1" aria-hidden="true">
+        <svg viewBox="0 0 100 100"><polygon points="50,4 63,36 98,38 71,60 80,94 50,75 20,94 29,60 2,38 37,36" fill="#2b2b2b"/></svg>
+      </div>
+      <div class="star-cutout star-2" aria-hidden="true">
+        <svg viewBox="0 0 100 100"><polygon points="50,4 63,36 98,38 71,60 80,94 50,75 20,94 29,60 2,38 37,36" fill="#2b2b2b"/></svg>
+      </div>
+      <div class="star-cutout star-3" aria-hidden="true">
+        <svg viewBox="0 0 100 100"><polygon points="50,4 63,36 98,38 71,60 80,94 50,75 20,94 29,60 2,38 37,36" fill="#2b2b2b"/></svg>
+      </div>
+      <div class="star-cutout star-4" aria-hidden="true">
+        <svg viewBox="0 0 100 100"><polygon points="50,4 63,36 98,38 71,60 80,94 50,75 20,94 29,60 2,38 37,36" fill="#2b2b2b"/></svg>
+      </div>
+      <div class="star-cutout star-5" aria-hidden="true">
+        <svg viewBox="0 0 100 100"><polygon points="50,4 63,36 98,38 71,60 80,94 50,75 20,94 29,60 2,38 37,36" fill="#2b2b2b"/></svg>
+      </div>
+      <div class="star-cutout star-6" aria-hidden="true">
+        <svg viewBox="0 0 100 100"><polygon points="50,4 63,36 98,38 71,60 80,94 50,75 20,94 29,60 2,38 37,36" fill="#2b2b2b"/></svg>
+      </div>
+
+    </main>
+
+    <!-- Subtle Helper Instruction Bar -->
+    <p class="text-[11px] text-neutral-400 text-center leading-relaxed px-2">
+      Click an empty Polaroid to add a photo &bull; Click any filled photo to enlarge it
+    </p>
+  </div>
+
+  <!-- =========================================================
+       LIGHTBOX MODAL: ENLARGED POLAROID PHOTO VIEWER
+       ========================================================= -->
+  <div id="photo-lightbox" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Enlarged Photo">
+    <button id="close-lightbox-btn" type="button" class="modal-exit-btn">
+      <span>&times;</span> Exit Photo
+    </button>
+    <div id="enlarged-frame" class="enlarged-polaroid paper-texture filter-color">
+      <img id="enlarged-img" src="" alt="Enlarged Polaroid Memory" />
+      <p id="enlarged-caption" class="mt-3 text-xs text-neutral-700 font-mono tracking-wide">Memory Snapshot</p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       VIDEO MODAL: BIRTHDAY VIDEO PLAYER WITH EXIT BUTTON
+       ========================================================= -->
+  <div id="video-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Birthday Video">
+    <button id="close-video-btn" type="button" class="modal-exit-btn">
+      <span>&times;</span> Exit Video
+    </button>
+    <div class="video-container">
+      <video id="birthday-video" controls playsinline>
+        <source src="./video.mp4" type="video/mp4" />
+        Your browser does not support the video tag.
+      </video>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       BOTTOM-LEFT DEMONSTRATION WALKTHROUGH
+       ========================================================= -->
+  <div id="demo-modal" class="demo-overlay" role="dialog" aria-modal="false" aria-label="Website Demonstration">
+    <div class="demo-card">
+      <div class="flex items-center justify-between mb-2.5">
+        <span id="demo-step-badge" class="text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
+          Step 1 of 4
+        </span>
+        <button id="close-demo-btn" type="button" class="text-xs text-neutral-400 hover:text-white cursor-pointer">
+          Close &times;
+        </button>
+      </div>
+
+      <h2 id="demo-title" class="text-base font-semibold text-white mb-1.5">Welcome to Your Birthday Collage!</h2>
+      <p id="demo-desc" class="text-xs text-neutral-300 leading-relaxed mb-4">
+        Here is a quick walkthrough of how everything works on this page.
+      </p>
+
+      <div class="flex items-center justify-between gap-3">
+        <button id="demo-prev-btn" type="button"
+          class="px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-neutral-200 disabled:opacity-40 cursor-pointer">
+          &larr; Back
+        </button>
+        <button id="demo-next-btn" type="button"
+          class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-200 hover:bg-white text-neutral-950 cursor-pointer">
+          Next &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden File Input -->
+  <input type="file" id="photo-file-input" accept="image/*" class="hidden" />
+
+  <!-- Custom Non-Blocking Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      /* =========================================================
+         MEDIA & PHOTO CONFIGURATION
+         ========================================================= */
+      const MEDIA_CONFIG = {
+        songSrc: './audio.mp3',
+        videoSrc: './video.mp4',
+        manualPhotos: [
+          './one.jpeg',
+          './two.jpg',
+          './three.png',
+          './four.jpg',
+          './five.jpg',
+          './six.jpg',
+          './seven.jpg',
+          './eight.jpg'
+        ]
+      };
+
+      // DOM References
+      const bgMusic = document.getElementById('bg-music');
+      const soundBtn = document.getElementById('sound-btn');
+      const soundIconOn = document.getElementById('sound-icon-on');
+      const soundIconOff = document.getElementById('sound-icon-off');
+      const soundLabel = document.getElementById('sound-label');
+
+      const videoBtn = document.getElementById('video-btn');
+      const videoModal = document.getElementById('video-modal');
+      const birthdayVideo = document.getElementById('birthday-video');
+      const closeVideoBtn = document.getElementById('close-video-btn');
+
+      const introScreen = document.getElementById('intro-screen');
+      const introStatus = document.getElementById('intro-status');
+      const countdownNumber = document.getElementById('countdown-number');
+      const candleFlame = document.getElementById('candle-flame');
+      const candleGlow = document.getElementById('candle-glow');
+      const smokePuff = document.getElementById('smoke-puff');
+      const skipIntroBtn = document.getElementById('skip-intro-btn');
+
+      const canvas = document.getElementById('collage-canvas');
+      const fileInput = document.getElementById('photo-file-input');
+      const polaroids = Array.from(document.querySelectorAll('.polaroid'));
+      const downloadBtn = document.getElementById('download-btn');
+      const replayDemoBtn = document.getElementById('replay-demo-btn');
+
+      const photoLightbox = document.getElementById('photo-lightbox');
+      const enlargedFrame = document.getElementById('enlarged-frame');
+      const enlargedImg = document.getElementById('enlarged-img');
+      const enlargedCaption = document.getElementById('enlarged-caption');
+      const closeLightboxBtn = document.getElementById('close-lightbox-btn');
+
+      const demoModal = document.getElementById('demo-modal');
+      const demoStepBadge = document.getElementById('demo-step-badge');
+      const demoTitle = document.getElementById('demo-title');
+      const demoDesc = document.getElementById('demo-desc');
+      const demoPrevBtn = document.getElementById('demo-prev-btn');
+      const demoNextBtn = document.getElementById('demo-next-btn');
+      const closeDemoBtn = document.getElementById('close-demo-btn');
+
+      const toastEl = document.getElementById('toast');
+
+      let activePolaroid = null;
+      let isMusicPlaying = false;
+      let wasMusicPlayingBeforeVideo = false;
+      let introFinished = false;
+
+      // Apply configured audio/video sources
+      if (MEDIA_CONFIG.songSrc) {
+        bgMusic.querySelector('source').src = MEDIA_CONFIG.songSrc;
+        bgMusic.load();
+      }
+      if (MEDIA_CONFIG.videoSrc) {
+        birthdayVideo.querySelector('source').src = MEDIA_CONFIG.videoSrc;
+        birthdayVideo.load();
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2500);
+      }
+
+      /* =========================================================
+         1. BACKGROUND MUSIC & SOUND BUTTON LOGIC
+         ========================================================= */
+      function updateSoundButtonUI(playing) {
+        isMusicPlaying = playing;
+        if (playing) {
+          soundIconOn.classList.remove('hidden');
+          soundIconOff.classList.add('hidden');
+          soundLabel.textContent = 'Sound On';
+          soundBtn.classList.add('active-sound');
+        } else {
+          soundIconOn.classList.add('hidden');
+          soundIconOff.classList.remove('hidden');
+          soundLabel.textContent = 'Sound Off';
+          soundBtn.classList.remove('active-sound');
+        }
+      }
+
+      function playBackgroundMusic() {
+        bgMusic.play()
+          .then(() => updateSoundButtonUI(true))
+          .catch(() => {
+            updateSoundButtonUI(false);
+          });
+      }
+
+      function pauseBackgroundMusic() {
+        bgMusic.pause();
+        updateSoundButtonUI(false);
+      }
+
+      soundBtn.addEventListener('click', function () {
+        if (isMusicPlaying) {
+          pauseBackgroundMusic();
+        } else {
+          playBackgroundMusic();
+        }
+      });
+
+      document.addEventListener('pointerdown', function autoStartAudioOnce() {
+        if (!isMusicPlaying && !videoModal.classList.contains('open')) {
+          playBackgroundMusic();
+        }
+        document.removeEventListener('pointerdown', autoStartAudioOnce);
+      }, { once: true });
+
+      /* =========================================================
+         2. VIDEO BUTTON & MODAL (STOPS MUSIC, RESUMES ON EXIT)
+         ========================================================= */
+      videoBtn.addEventListener('click', function () {
+        wasMusicPlayingBeforeVideo = isMusicPlaying;
+        if (isMusicPlaying) {
+          pauseBackgroundMusic();
+        }
+
+        videoModal.classList.add('open');
+        birthdayVideo.currentTime = 0;
+        birthdayVideo.play().catch(() => {
+          showToast('Press play on the video player');
+        });
+      });
+
+      function closeVideoModal() {
+        birthdayVideo.pause();
+        videoModal.classList.remove('open');
+
+        if (wasMusicPlayingBeforeVideo) {
+          playBackgroundMusic();
+        }
+      }
+
+      closeVideoBtn.addEventListener('click', closeVideoModal);
+      videoModal.addEventListener('click', function (e) {
+        if (e.target === videoModal) closeVideoModal();
+      });
+
+      /* =========================================================
+         3. INTRO BIRTHDAY CAKE & 3-SECOND COUNTDOWN
+         ========================================================= */
+      function finishIntroAndEnterMain() {
+        if (introFinished) return;
+        introFinished = true;
+
+        introScreen.classList.add('fade-out');
+
+        setTimeout(() => {
+          startDemoTour();
+        }, 700);
+      }
+
+      function runCakeIntroCountdown() {
+        let count = 3;
+        countdownNumber.textContent = count;
+
+        const interval = setInterval(() => {
+          count -= 1;
+          if (count > 0) {
+            countdownNumber.textContent = count;
+          } else {
+            clearInterval(interval);
+            countdownNumber.textContent = '✨';
+            introStatus.textContent = 'Happy Birthday!';
+
+            candleFlame.classList.add('blown-out');
+            candleGlow.classList.add('blown-out');
+            smokePuff.classList.add('rise');
+
+            setTimeout(() => {
+              finishIntroAndEnterMain();
+            }, 1150);
+          }
+        }, 1000);
+      }
+
+      skipIntroBtn.addEventListener('click', function () {
+        candleFlame.classList.add('blown-out');
+        candleGlow.classList.add('blown-out');
+        finishIntroAndEnterMain();
+      });
+
+      runCakeIntroCountdown();
+
+      /* =========================================================
+         4. POLAROID PHOTO UPLOAD, MANUAL CONFIG & ENLARGE LIGHTBOX
+         ========================================================= */
+      const cropPositions = [
+        '50% 50%',
+        '50% 20%',
+        '50% 80%',
+        '25% 50%',
+        '75% 50%'
+      ];
+
+      function setPhotoOnPolaroid(src, polaroid) {
+        const img = polaroid.querySelector('.photo-img');
+        const guide = polaroid.querySelector('.empty-guide');
+
+        img.src = src;
+        img.classList.remove('hidden');
+        img.style.objectPosition = '50% 50%';
+        polaroid.dataset.posIndex = '0';
+
+        if (guide) guide.classList.add('hidden');
+        polaroid.classList.add('has-photo');
+      }
+
+      MEDIA_CONFIG.manualPhotos.forEach((src, index) => {
+        if (src && polaroids[index]) {
+          setPhotoOnPolaroid(src, polaroids[index]);
+        }
+      });
+
+      function loadFileIntoPolaroid(file, polaroid) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please choose a valid image file.');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          setPhotoOnPolaroid(e.target.result, polaroid);
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function openPickerFor(polaroid) {
+        activePolaroid = polaroid;
+        fileInput.value = '';
+        fileInput.click();
+      }
+
+      fileInput.addEventListener('change', function (e) {
+        if (e.target.files && e.target.files[0] && activePolaroid) {
+          loadFileIntoPolaroid(e.target.files[0], activePolaroid);
+        }
+      });
+
+      function openEnlargedPhoto(polaroid) {
+        const img = polaroid.querySelector('.photo-img');
+        if (!img || !img.src) return;
+
+        enlargedImg.src = img.src;
+        const isBw = polaroid.classList.contains('filter-bw');
+        enlargedFrame.classList.toggle('filter-bw', isBw);
+        enlargedFrame.classList.toggle('filter-color', !isBw);
+
+        const slotNum = parseInt(polaroid.dataset.slot || '0', 10) + 1;
+        enlargedCaption.textContent = `Memory #${slotNum}`;
+        photoLightbox.classList.add('open');
+      }
+
+      function closeEnlargedPhoto() {
+        photoLightbox.classList.remove('open');
+      }
+
+      closeLightboxBtn.addEventListener('click', closeEnlargedPhoto);
+      photoLightbox.addEventListener('click', function (e) {
+        if (e.target === photoLightbox) closeEnlargedPhoto();
+      });
+
+      polaroids.forEach((polaroid) => {
+        const filterBtn = polaroid.querySelector('.btn-filter');
+        const reframeBtn = polaroid.querySelector('.btn-reframe');
+        const replaceBtn = polaroid.querySelector('.btn-replace');
+        const img = polaroid.querySelector('.photo-img');
+
+        polaroid.addEventListener('click', function (e) {
+          if (e.target.closest('.frame-controls')) return;
+
+          if (!polaroid.classList.contains('has-photo')) {
+            openPickerFor(polaroid);
+          } else {
+            openEnlargedPhoto(polaroid);
+          }
+        });
+
+        filterBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const isBw = polaroid.classList.contains('filter-bw');
+          if (isBw) {
+            polaroid.classList.remove('filter-bw');
+            polaroid.classList.add('filter-color');
+            filterBtn.textContent = 'Color';
+          } else {
+            polaroid.classList.remove('filter-color');
+            polaroid.classList.add('filter-bw');
+            filterBtn.textContent = 'B&W';
+          }
+        });
+
+        reframeBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const current = parseInt(polaroid.dataset.posIndex || '0', 10);
+          const next = (current + 1) % cropPositions.length;
+          polaroid.dataset.posIndex = String(next);
+          img.style.objectPosition = cropPositions[next];
+        });
+
+        replaceBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          openPickerFor(polaroid);
+        });
+
+        polaroid.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          polaroid.classList.add('drag-over');
+        });
+
+        polaroid.addEventListener('dragleave', function () {
+          polaroid.classList.remove('drag-over');
+        });
+
+        polaroid.addEventListener('drop', function (e) {
+          e.preventDefault();
+          polaroid.classList.remove('drag-over');
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+            loadFileIntoPolaroid(e.dataTransfer.files[0], polaroid);
+          }
+        });
+      });
+
+      /* =========================================================
+         5. BOTTOM-LEFT DEMONSTRATION WALKTHROUGH
+         ========================================================= */
+      const demoSteps = [
+        {
+          title: '1. Click Photos to Enlarge',
+          desc: 'Click any Polaroid photo to view it enlarged in full detail with an Exit button, or hover over a frame to adjust filters and framing.',
+          highlightEl: () => polaroids[1]
+        },
+        {
+          title: '2. Edit the Birthday Note',
+          desc: 'Click directly on "Happy birthday", "ZOE!!!", or the date on the center card to customize the text.',
+          highlightEl: () => document.getElementById('center-note-card')
+        },
+        {
+          title: '3. Sound & Video Controls',
+          desc: 'Use the top-right buttons anytime to toggle the background song or watch the birthday video (music pauses automatically during the video).',
+          highlightEl: () => document.getElementById('top-media-controls')
+        },
+        {
+          title: '4. Save Your Collage',
+          desc: 'Click "Download PNG" above the card to export a crisp, high-resolution copy of your birthday story!',
+          highlightEl: () => downloadBtn
+        }
+      ];
+
+      let currentDemoStep = 0;
+
+      function clearDemoHighlights() {
+        document.querySelectorAll('.demo-highlight').forEach(el => {
+          el.classList.remove('demo-highlight');
+        });
+      }
+
+      function renderDemoStep(index) {
+        clearDemoHighlights();
+        const step = demoSteps[index];
+        demoStepBadge.textContent = `Step ${index + 1} of ${demoSteps.length}`;
+        demoTitle.textContent = step.title;
+        demoDesc.textContent = step.desc;
+
+        demoPrevBtn.disabled = index === 0;
+        demoNextBtn.textContent = index === demoSteps.length - 1 ? 'Got It! ✓' : 'Next →';
+
+        const target = step.highlightEl();
+        if (target) {
+          target.classList.add('demo-highlight');
+        }
+      }
+
+      function startDemoTour() {
+        currentDemoStep = 0;
+        renderDemoStep(currentDemoStep);
+        demoModal.classList.add('open');
+      }
+
+      function closeDemoTour() {
+        clearDemoHighlights();
+        demoModal.classList.remove('open');
+      }
+
+      demoPrevBtn.addEventListener('click', function () {
+        if (currentDemoStep > 0) {
+          currentDemoStep -= 1;
+          renderDemoStep(currentDemoStep);
+        }
+      });
+
+      demoNextBtn.addEventListener('click', function () {
+        if (currentDemoStep < demoSteps.length - 1) {
+          currentDemoStep += 1;
+          renderDemoStep(currentDemoStep);
+        } else {
+          closeDemoTour();
+        }
+      });
+
+      closeDemoBtn.addEventListener('click', closeDemoTour);
+      replayDemoBtn.addEventListener('click', startDemoTour);
+
+      // Escape key closes any open modal
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          closeEnlargedPhoto();
+          closeVideoModal();
+          closeDemoTour();
+        }
+      });
+
+      /* =========================================================
+         6. DOWNLOAD PNG EXPORT
+         ========================================================= */
+      downloadBtn.addEventListener('click', async function () {
+        if (typeof html2canvas === 'undefined') {
+          showToast('Export library still loading, please try again.');
+          return;
+        }
+
+        const originalText = downloadBtn.innerHTML;
+        downloadBtn.disabled = true;
+        downloadBtn.textContent = 'Rendering...';
+
+        canvas.classList.add('hide-guides');
+        polaroids.forEach(p => p.classList.remove('active-touch'));
+        if (document.activeElement) document.activeElement.blur();
+
+        try {
+          const renderedCanvas = await html2canvas(canvas, {
+            scale: 3,
+            useCORS: true,
+            backgroundColor: '#161616',
+            logging: false
+          });
+
+          const link = document.createElement('a');
+          link.download = 'happy-birthday-collage.png';
+          link.href = renderedCanvas.toDataURL('image/png');
+          link.click();
+          showToast('Collage downloaded!');
+        } catch (err) {
+          console.error(err);
+          showToast('Could not generate image. Try again.');
+        } finally {
+          canvas.classList.remove('hide-guides');
+          downloadBtn.disabled = false;
+          downloadBtn.innerHTML = originalText;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
